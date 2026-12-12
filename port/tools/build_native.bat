@@ -13,7 +13,7 @@ for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio
 call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
 if not exist "%OUT%" mkdir "%OUT%"
 cl /nologo /LD /EHsc /MT /O2 /W3 /std:c++17 /DNDEBUG /I"%DLSS_SDK%\include" /I"%FFX_SDK%\ffx-api\include" /I"%VULKAN_HEADERS%\include" ^
-  "%SRC%\bridge.cpp" "%SRC%\super_resolution.cpp" "%SRC%\frame_gen.cpp" "%SRC%\fsr.cpp" ^
+  "%SRC%\bridge.cpp" "%SRC%\super_resolution.cpp" "%SRC%\frame_gen.cpp" "%SRC%\dxgi_pacing.cpp" "%SRC%\fsr.cpp" ^
   /Fo"%OUT%\\" /Fe"%OUT%\dlss_bridge.dll" ^
   /link "%DLSS_SDK%\lib\Windows_x86_64\x64\nvsdk_ngx_s.lib" advapi32.lib user32.lib || exit /b 1
 dumpbin /nologo /exports "%OUT%\dlss_bridge.dll" > "%OUT%\exports.txt" || exit /b 1

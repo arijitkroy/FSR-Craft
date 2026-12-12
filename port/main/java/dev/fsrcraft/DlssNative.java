@@ -75,7 +75,7 @@ public final class DlssNative {
     private static MethodHandle presentedExtra;
 	private static MethodHandle fgCamera;
 	private static MethodHandle fgRecord;
-	private static MethodHandle dxgiRecord;
+	private static MethodHandle dxgiRecord, dxgiPace;
 	private static MethodHandle fgQueue;
 	private static MethodHandle fsrVersion;
 	private static MethodHandle optimalSettings;
@@ -125,7 +125,8 @@ public final class DlssNative {
 			presentedExtra = linker.downcallHandle(lookup.findOrThrow("fsr_take_presented_extra"), FunctionDescriptor.of(I));
             fgSurfaceState = linker.downcallHandle(lookup.findOrThrow("dlss_fg_surface_state"), FunctionDescriptor.of(I));
 			fgCamera = linker.downcallHandle(lookup.findOrThrow("dlss_fg_camera"), FunctionDescriptor.ofVoid(J));
-			dxgiRecord = linker.downcallHandle(lookup.findOrThrow("fsr_dxgi_record"), FunctionDescriptor.of(J, J, J, I));
+			dxgiPace = linker.downcallHandle(lookup.findOrThrow("fsr_dxgi_pace"), FunctionDescriptor.of(I, J));
+            dxgiRecord = linker.downcallHandle(lookup.findOrThrow("fsr_dxgi_record"), FunctionDescriptor.of(J, J, J, I));
             fgRecord = linker.downcallHandle(lookup.findOrThrow("dlss_fg_record"), FunctionDescriptor.of(I, J, J, I, I, J));
 			fgQueue = linker.downcallHandle(lookup.findOrThrow("dlss_fg_queue"), FunctionDescriptor.ofVoid(J, I, J));
 			fsrVersion = linker.downcallHandle(lookup.findOrThrow("dlss_fsr_version"), FunctionDescriptor.of(I, J, I));
@@ -237,7 +238,15 @@ public final class DlssNative {
 		}
 	}
 
-	public static long dxgiRecord(long cb, MemorySegment texture, boolean reset) {
+	public static int paceDxgi(long queue) {
+        try {
+            return (int)dxgiPace.invokeExact(queue);
+        } catch (Throwable t) {
+            throw new RuntimeException(t);
+        }
+    }
+
+    public static long dxgiRecord(long cb, MemorySegment texture, boolean reset) {
         try {
             return (long)dxgiRecord.invokeExact(cb, texture.address(), reset ? 1 : 0);
         } catch (Throwable t) {

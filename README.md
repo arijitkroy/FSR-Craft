@@ -4,7 +4,7 @@
 
 [Releases](https://github.com/arijitkroy/FSR-Craft/releases) · [Report an issue](https://github.com/arijitkroy/FSR-Craft/issues) · [Build from source](#build-from-source) · [Contributing](#contributing)
 
-> **0.2.5-alpha** targets Windows x64. Start with Quality and frame generation off. Check the world image and real FPS before enabling interpolation. Shader compatibility, frame pacing and latency depend on the rendering setup.
+> **0.2.6-alpha** targets Windows x64. Start with Quality and frame generation off. Check the world image and real FPS before enabling interpolation. Shader compatibility, frame pacing and latency depend on the rendering setup.
 
 ## Installation
 
@@ -126,6 +126,19 @@ The script compiles Java and the Windows C++ bridge, runs the offline checks and
 4. Frame counters update at presentation. Keep skipped frames and failed submissions out of the generated count.
 
 AMD's [upscaling guide](https://gpuopen.com/manuals/fsr_sdk/techniques/super-resolution-upscaler/) and [frame interpolation guide](https://gpuopen.com/manuals/fsr_sdk/techniques/frame-interpolation-api/) explain the rendering inputs and presentation lifecycle. Check API details against the pinned SDK headers before changing the bridge.
+
+### DXGI frame pacing in 0.2.6-alpha
+
+In immediate mode, back-to-back presentation calls can produce uneven motion even when the generated count looks correct. After the generated present, [the DXGI pacer](port/native/windows/dxgi_pacing.cpp) marks the D3D12 queue and schedules a gap before the real frame. A worker estimates half a frame from recent queue timings, targeting at most 8 ms. It skips overlapping waits and resets its estimate after a hitch. This can add latency. The indicator measures submissions and cannot verify smoothness. Synchronized presentation modes and the native Vulkan swapchain retain their own timing.
+
+Look for `DXGI immediate presentation pacing active` in the log. If the pacer fails, the mod reports a warning and continues without spacing until the swapchain is recreated.
+
+To exercise queue timing, teardown and timeout handling without Minecraft, run the following in an x64 Visual Studio Developer Command Prompt after building. The test uses the Windows WARP software adapter and does not measure display timing.
+
+```bat
+cl /nologo /EHsc /std:c++17 /O2 /Fo:build\ /Fe:build\pace_test.exe tests\pacing_test.cpp port\native\windows\dxgi_pacing.cpp /link d3d12.lib dxgi.lib
+build\pace_test.exe
+```
 
 ### Verification
 

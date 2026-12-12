@@ -7,6 +7,10 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.api.CommandEncoderBackend;
 import com.mojang.renderpearl.backend.vulkan.D3D12GpuSurface;
 import com.mojang.renderpearl.backend.vulkan.VulkanCommandEncoder;
+import com.mojang.renderpearl.api.device.GpuSurface;
+import com.mojang.renderpearl.util.dx.d3d12.D3D12CommandQueue;
+import dev.fsrcraft.DlssNative;
+import dev.fsrcraft.UpscalerMod;
 import dev.fsrcraft.DxgiPacer;
 import dev.fsrcraft.FrameGen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,6 +22,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(D3D12GpuSurface.class)
 abstract class D3D12GpuSurfaceMixin {
+    @Shadow private GpuSurface.PresentMode mode;
+    @Shadow @Final private D3D12CommandQueue commandQueue;
+    @Unique private boolean pacingStarted;
+    @Unique private boolean pacingFailed;
     @Shadow private int swapchainWidth;
     @Shadow private int swapchainHeight;
     @Shadow @Final private VulkanDevice vulkanDevice;
@@ -31,8 +39,11 @@ abstract class D3D12GpuSurfaceMixin {
         FrameGen.configureDxgi(true);
     }
 
-    @Inject(method = "destroySwapchain", at = @At("HEAD"))
+    @Inject(method = "destroySwapchain", at = @At("RETURN"))
     private void ultimateRelease(CallbackInfo ci) {
+        // Vanilla has drained the queue before releasing its swapchain.
+        if (pacingStarted || pacingFailed) DlssNative.paceDxgi(0);
+        pacingStarted = pacingFailed = false;
         FrameGen.configureDxgi(false);
     }
 
@@ -53,6 +64,16 @@ abstract class D3D12GpuSurfaceMixin {
         if (ultimatePacer.presentExtra(generated, () -> blitFromTexture(backend, view),
                 () -> ultimateFlush(encoder), this::present)) {
             FrameGen.countDxgiFrame();
+            if (!pacingFailed && mode == GpuSurface.PresentMode.IMMEDIATE) {
+                int result = DlssNative.paceDxgi(commandQueue.address().address());
+                if (result < 0) {
+                    pacingFailed = true;
+                    UpscalerMod.LOGGER.warn("DXGI pacing unavailable, continuing without queue spacing");
+                } else if (!pacingStarted) {
+                    UpscalerMod.LOGGER.info("DXGI immediate presentation pacing active");
+                    pacingStarted = true;
+                }
+            }
         }
     }
 
