@@ -1,0 +1,38 @@
+{
+  "required": true,
+  "package": "dev.fsrcraft.mixin",
+  "plugin": "dev.fsrcraft.UpscalerMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "GpuDeviceAccessor",
+    "CommandEncoderAccessor",
+    "DistantHorizonsMetaRendererMixin",
+    "DistantHorizonsTaaMixin",
+    "DistantHorizonsTerrainMixin",
+    "FirstPersonHandsMixin",
+    "GameRendererMixin",
+    "IrisRenderTargetsMixin",
+    "MinecraftMixin",
+    "ProjectionMatrixBufferMixin",
+    "GlobalSettingsUniformMixin",
+    "ShaderManagerMixin",
+    "SodiumUniformBufferManagerMixin",
+    "VitrailCustomUniformsMixin",
+    "VitrailHandDrawMixin",
+    "VitrailOpenedPackMixin",
+    "VitrailOptionRewriterMixin",
+    "VitrailPackChainMixin",
+    "VitrailShaderPackSourceMixin",
+    "D3D12GpuSurfaceMixin",
+    "VulkanBackendMixin",
+    "VulkanCommandEncoderAccessor",
+    "VulkanDeviceMixin",
+    "VulkanGpuSurfaceMixin",
+    "VulkanQueueMixin",
+    "VulkanQueueSubmissionMixin",
+    "VulkanFeaturesMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
